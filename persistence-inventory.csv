@@ -1,0 +1,92 @@
+service,entity,field,type,store,location,role,source,notes
+account-service,Account,account_id,uuid,postgres,accounts.account_id,"write (PK, authoritative)",tm-account-service/app/models.py:21,default uuid4; only writer is POST /v1/accounts
+account-service,Account,account_holder_name,varchar(120) not null,postgres,accounts.account_holder_name,write (authoritative),tm-account-service/app/models.py:22,
+account-service,Account,email,"varchar(254) null, unique",postgres,accounts.email,write (authoritative),tm-account-service/app/models.py:23,nullable since alembic 0002 (partner-linked accounts)
+account-service,Account,loyalty_tier,varchar(16) enum,postgres,accounts.loyalty_tier,write (authoritative),tm-account-service/app/models.py:24,STANDARD|SILVER|GOLD|PLATINUM
+account-service,Account,updated_at,timestamptz,postgres,accounts.updated_at,write (authoritative),tm-account-service/app/models.py:25,
+account-service,AccountUpdated,account_id,string(uuid),kafka,account.updated.account_id,produce,tm-account-service/app/events.py:15,
+account-service,AccountUpdated,account_holder_name,string,kafka,account.updated.account_holder_name,produce,tm-account-service/app/events.py:16,
+account-service,AccountUpdated,email,string|null,kafka,account.updated.email,produce,tm-account-service/app/events.py:17,schema_version 2
+account-service,AccountUpdated,loyalty_tier,string,kafka,account.updated.loyalty_tier,produce,tm-account-service/app/events.py:18,
+account-service,AccountUpdated,updated_at,string(date-time),kafka,account.updated.updated_at,produce,tm-account-service/app/events.py:19,
+ticketing-service,TicketOrder,order_id,uuid PK,postgres,ticket_orders.order_id,write,tm-ticketing-service/migrations/001_create_ticket_orders.sql:3,
+ticketing-service,TicketOrder,account_prefix,char(8) not null,postgres,ticket_orders.account_prefix,write,tm-ticketing-service/migrations/001_create_ticket_orders.sql:4,first UUID group of account-service account_id
+ticketing-service,TicketOrder,id_num,varchar(27) not null,postgres,ticket_orders.id_num,write,tm-ticketing-service/migrations/001_create_ticket_orders.sql:5,remaining UUID groups of account_id
+ticketing-service,TicketOrder,buyer_account_holder,varchar(120) not null,postgres,ticket_orders.buyer_account_holder,write,tm-ticketing-service/migrations/001_create_ticket_orders.sql:6,copied from account_holder_name at checkout
+ticketing-service,TicketOrder,buyer_email,varchar(254) null,postgres,ticket_orders.buyer_email,write,tm-ticketing-service/migrations/001_create_ticket_orders.sql:7,copied from email at checkout
+ticketing-service,TicketOrder,event_id,varchar(32) not null,postgres,ticket_orders.event_id,write,tm-ticketing-service/migrations/001_create_ticket_orders.sql:8,
+ticketing-service,TicketOrder,venue_id,varchar(32) not null,postgres,ticket_orders.venue_id,write,tm-ticketing-service/migrations/001_create_ticket_orders.sql:9,
+ticketing-service,TicketOrder,seat_section,varchar(16) not null,postgres,ticket_orders.seat_section,write,tm-ticketing-service/migrations/001_create_ticket_orders.sql:10,
+ticketing-service,TicketOrder,quantity,integer > 0,postgres,ticket_orders.quantity,write,tm-ticketing-service/migrations/001_create_ticket_orders.sql:11,
+ticketing-service,TicketOrder,unit_price_cents,integer,postgres,ticket_orders.unit_price_cents,write,tm-ticketing-service/migrations/001_create_ticket_orders.sql:12,
+ticketing-service,TicketOrder,purchase_ts,timestamptz,postgres,ticket_orders.purchase_ts,write,tm-ticketing-service/migrations/001_create_ticket_orders.sql:13,
+ticketing-service,ScanRecord,account_prefix,S,dynamodb,ticket_scans.account_prefix,write (HASH key),tm-ticketing-service/src/db/scanLedger.ts:29,
+ticketing-service,ScanRecord,scan_key,S,dynamodb,ticket_scans.scan_key,write (RANGE key),tm-ticketing-service/src/db/scanLedger.ts:30,event_id#order_id#scanned_at
+ticketing-service,ScanRecord,id_num,S,dynamodb,ticket_scans.id_num,write,tm-ticketing-service/src/db/scanLedger.ts:31,
+ticketing-service,ScanRecord,event_id,S,dynamodb,ticket_scans.event_id,write,tm-ticketing-service/src/db/scanLedger.ts:32,
+ticketing-service,ScanRecord,venue_id,S,dynamodb,ticket_scans.venue_id,write,tm-ticketing-service/src/db/scanLedger.ts:33,
+ticketing-service,ScanRecord,seat_section,S,dynamodb,ticket_scans.seat_section,write,tm-ticketing-service/src/db/scanLedger.ts:34,
+ticketing-service,ScanRecord,gate,S,dynamodb,ticket_scans.gate,write,tm-ticketing-service/src/db/scanLedger.ts:35,
+ticketing-service,ScanRecord,scanned_at,S,dynamodb,ticket_scans.scanned_at,write,tm-ticketing-service/src/db/scanLedger.ts:36,
+ticketing-service,AccountResponse,account_id,string,http,GET /v1/accounts/{account_id} -> account_id,read (upstream: account-service),tm-ticketing-service/src/clients/accountClient.ts:2,
+ticketing-service,AccountResponse,account_holder_name,string,http,GET /v1/accounts/{account_id} -> account_holder_name,read (upstream: account-service),tm-ticketing-service/src/clients/accountClient.ts:3,
+ticketing-service,AccountResponse,email,string,http,GET /v1/accounts/{account_id} -> email,read (upstream: account-service),tm-ticketing-service/src/clients/accountClient.ts:4,
+ticketing-service,TicketScannedEvent,order_id,string,kafka,ticket.scanned.order_id,produce,tm-ticketing-service/src/events/ticketScanned.ts:8,
+ticketing-service,TicketScannedEvent,account_prefix,string,kafka,ticket.scanned.account_prefix,produce,tm-ticketing-service/src/events/ticketScanned.ts:9,
+ticketing-service,TicketScannedEvent,id_num,string,kafka,ticket.scanned.id_num,produce,tm-ticketing-service/src/events/ticketScanned.ts:10,
+ticketing-service,TicketScannedEvent,buyer_account_holder,string,kafka,ticket.scanned.buyer_account_holder,produce,tm-ticketing-service/src/events/ticketScanned.ts:11,
+ticketing-service,TicketScannedEvent,buyer_email,string|null,kafka,ticket.scanned.buyer_email,produce,tm-ticketing-service/src/events/ticketScanned.ts:12,
+ticketing-service,TicketScannedEvent,event_id,string,kafka,ticket.scanned.event_id,produce,tm-ticketing-service/src/events/ticketScanned.ts:13,
+ticketing-service,TicketScannedEvent,venue_id,string,kafka,ticket.scanned.venue_id,produce,tm-ticketing-service/src/events/ticketScanned.ts:14,
+ticketing-service,TicketScannedEvent,seat_section,string,kafka,ticket.scanned.seat_section,produce,tm-ticketing-service/src/events/ticketScanned.ts:15,
+ticketing-service,TicketScannedEvent,gate,string,kafka,ticket.scanned.gate,produce,tm-ticketing-service/src/events/ticketScanned.ts:16,
+ticketing-service,TicketScannedEvent,scanned_at,string,kafka,ticket.scanned.scanned_at,produce,tm-ticketing-service/src/events/ticketScanned.ts:17,
+ticketing-service,EventSales,event_id,string,http,GET /v1/events/{event_id}/sales -> event_id,serve (reads ticket_orders),tm-ticketing-service/src/routes/events.ts:10,
+ticketing-service,EventSales,venue_id,string,http,GET /v1/events/{event_id}/sales -> venue_id,serve (reads ticket_orders),tm-ticketing-service/src/routes/events.ts:11,
+ticketing-service,EventSales,tickets_sold,integer,http,GET /v1/events/{event_id}/sales -> tickets_sold,serve (reads ticket_orders),tm-ticketing-service/src/routes/events.ts:12,
+ticketing-service,EventSales,gross_cents,integer,http,GET /v1/events/{event_id}/sales -> gross_cents,serve (reads ticket_orders),tm-ticketing-service/src/routes/events.ts:13,
+ticketing-service,EventSales,order_id,string,http,GET /v1/events/{event_id}/sales -> order_id,serve (reads ticket_orders),tm-ticketing-service/src/routes/events.ts:15,
+ticketing-service,EventSales,account_prefix,string,http,GET /v1/events/{event_id}/sales -> account_prefix,serve (reads ticket_orders),tm-ticketing-service/src/routes/events.ts:16,
+ticketing-service,EventSales,id_num,string,http,GET /v1/events/{event_id}/sales -> id_num,serve (reads ticket_orders),tm-ticketing-service/src/routes/events.ts:17,
+ticketing-service,EventSales,buyer_account_holder,string,http,GET /v1/events/{event_id}/sales -> buyer_account_holder,serve (reads ticket_orders),tm-ticketing-service/src/routes/events.ts:18,
+ticketing-service,EventSales,seat_section,string,http,GET /v1/events/{event_id}/sales -> seat_section,serve (reads ticket_orders),tm-ticketing-service/src/routes/events.ts:19,
+ticketing-service,EventSales,quantity,integer,http,GET /v1/events/{event_id}/sales -> quantity,serve (reads ticket_orders),tm-ticketing-service/src/routes/events.ts:20,
+ticketing-service,EventSales,purchase_ts,string,http,GET /v1/events/{event_id}/sales -> purchase_ts,serve (reads ticket_orders),tm-ticketing-service/src/routes/events.ts:21,
+venue-analytics-service,TicketScanned,account_prefix,string,kafka,ticket.scanned.account_prefix,consume (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:8,
+venue-analytics-service,TicketScanned,id_num,string,kafka,ticket.scanned.id_num,consume (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:9,
+venue-analytics-service,TicketScanned,buyer_account_holder,string,kafka,ticket.scanned.buyer_account_holder,consume (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:10,
+venue-analytics-service,TicketScanned,buyer_email,string,kafka,ticket.scanned.buyer_email,consume (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:11,
+venue-analytics-service,TicketScanned,event_id,string,kafka,ticket.scanned.event_id,consume (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:12,
+venue-analytics-service,TicketScanned,venue_id,string,kafka,ticket.scanned.venue_id,consume (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:13,
+venue-analytics-service,TicketScanned,seat_section,string,kafka,ticket.scanned.seat_section,consume (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:14,
+venue-analytics-service,TicketScanned,gate,string,kafka,ticket.scanned.gate,consume (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:15,
+venue-analytics-service,TicketScanned,scanned_at,string,kafka,ticket.scanned.scanned_at,consume (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:16,
+venue-analytics-service,SalesOrder,order_id,string,http,GET /v1/events/{event_id}/sales -> orders[].order_id,read (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:22,
+venue-analytics-service,SalesOrder,account_prefix,string,http,GET /v1/events/{event_id}/sales -> orders[].account_prefix,read (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:23,
+venue-analytics-service,SalesOrder,id_num,string,http,GET /v1/events/{event_id}/sales -> orders[].id_num,read (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:24,
+venue-analytics-service,SalesOrder,buyer_account_holder,string,http,GET /v1/events/{event_id}/sales -> orders[].buyer_account_holder,read (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:25,
+venue-analytics-service,SalesOrder,seat_section,string,http,GET /v1/events/{event_id}/sales -> orders[].seat_section,read (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:26,
+venue-analytics-service,SalesOrder,quantity,integer,http,GET /v1/events/{event_id}/sales -> orders[].quantity,read (upstream: ticketing-service),tm-venue-analytics-service/etl/schemas.py:27,
+venue-analytics-service,FanAttendanceFact,acct_id,varchar(36) not null,sql-warehouse,analytics.fan_attendance_fact.acct_id,write (DDL),tm-venue-analytics-service/warehouse/models/fan_attendance_fact.sql:3,account_prefix || '-' || id_num
+venue-analytics-service,FanAttendanceFact,Account Holder,varchar(254) null,sql-warehouse,"analytics.fan_attendance_fact.""Account Holder""",write (DDL),tm-venue-analytics-service/warehouse/models/fan_attendance_fact.sql:4,TWO WRITERS DISAGREE - see canonical-fields-report.md
+venue-analytics-service,FanAttendanceFact,event_id,varchar(32),sql-warehouse,analytics.fan_attendance_fact.event_id,write (DDL),tm-venue-analytics-service/warehouse/models/fan_attendance_fact.sql:5,
+venue-analytics-service,FanAttendanceFact,venue_id,varchar(32),sql-warehouse,analytics.fan_attendance_fact.venue_id,write (DDL),tm-venue-analytics-service/warehouse/models/fan_attendance_fact.sql:6,
+venue-analytics-service,FanAttendanceFact,seat_section,varchar(16),sql-warehouse,analytics.fan_attendance_fact.seat_section,write (DDL),tm-venue-analytics-service/warehouse/models/fan_attendance_fact.sql:7,
+venue-analytics-service,FanAttendanceFact,gate,varchar(16),sql-warehouse,analytics.fan_attendance_fact.gate,write (DDL),tm-venue-analytics-service/warehouse/models/fan_attendance_fact.sql:8,
+venue-analytics-service,FanAttendanceFact,scanned_at,timestamptz,sql-warehouse,analytics.fan_attendance_fact.scanned_at,write (DDL),tm-venue-analytics-service/warehouse/models/fan_attendance_fact.sql:9,
+venue-analytics-service,FanAttendanceFact,attendance_status,varchar(20),sql-warehouse,analytics.fan_attendance_fact.attendance_status,write (DDL),tm-venue-analytics-service/warehouse/models/fan_attendance_fact.sql:10,
+venue-analytics-service,FanAttendanceFact,acct_id,string,sql-warehouse,analytics.fan_attendance_fact.acct_id,write (scan_attendance_job),tm-venue-analytics-service/etl/jobs/scan_attendance_job.py:13,"concat_ws('-', account_prefix, id_num)"
+venue-analytics-service,FanAttendanceFact,Account Holder,string,sql-warehouse,"analytics.fan_attendance_fact.""Account Holder""",write (scan_attendance_job),tm-venue-analytics-service/etl/jobs/scan_attendance_job.py:14,SOURCE = buyer_email (an email address)
+venue-analytics-service,FanAttendanceFact,acct_id,string,sql-warehouse,analytics.fan_attendance_fact.acct_id,write (capacity_snapshot_job),tm-venue-analytics-service/etl/jobs/capacity_snapshot_job.py:31,"concat_ws('-', account_prefix, id_num)"
+venue-analytics-service,FanAttendanceFact,Account Holder,string,sql-warehouse,"analytics.fan_attendance_fact.""Account Holder""",write (capacity_snapshot_job),tm-venue-analytics-service/etl/jobs/capacity_snapshot_job.py:35,SOURCE = buyer_account_holder (a person's name)
+venue-analytics-service,VenueCapacitySnapshot,snapshot_ts,timestamptz,sql-warehouse,analytics.venue_capacity_snapshots.snapshot_ts,write (DDL),tm-venue-analytics-service/warehouse/models/venue_capacity_snapshots.sql:2,
+venue-analytics-service,VenueCapacitySnapshot,event_id,varchar(32),sql-warehouse,analytics.venue_capacity_snapshots.event_id,write (DDL),tm-venue-analytics-service/warehouse/models/venue_capacity_snapshots.sql:3,
+venue-analytics-service,VenueCapacitySnapshot,venue_id,varchar(32),sql-warehouse,analytics.venue_capacity_snapshots.venue_id,write (DDL),tm-venue-analytics-service/warehouse/models/venue_capacity_snapshots.sql:4,
+venue-analytics-service,VenueCapacitySnapshot,venue_capacity,integer,sql-warehouse,analytics.venue_capacity_snapshots.venue_capacity,write (DDL),tm-venue-analytics-service/warehouse/models/venue_capacity_snapshots.sql:5,
+venue-analytics-service,VenueCapacitySnapshot,tickets_sold,integer,sql-warehouse,analytics.venue_capacity_snapshots.tickets_sold,write (DDL),tm-venue-analytics-service/warehouse/models/venue_capacity_snapshots.sql:6,
+venue-analytics-service,VenueCapacitySnapshot,tickets_scanned,integer,sql-warehouse,analytics.venue_capacity_snapshots.tickets_scanned,write (DDL),tm-venue-analytics-service/warehouse/models/venue_capacity_snapshots.sql:7,
+venue-analytics-service,VenueCapacitySnapshot,capacity_pct,"numeric(5,2)",sql-warehouse,analytics.venue_capacity_snapshots.capacity_pct,write (DDL),tm-venue-analytics-service/warehouse/models/venue_capacity_snapshots.sql:8,
+venue-analytics-service,VenueCapacitySnapshot,alert_triggered,boolean,sql-warehouse,analytics.venue_capacity_snapshots.alert_triggered,write (DDL),tm-venue-analytics-service/warehouse/models/venue_capacity_snapshots.sql:9,capacity_pct >= 90 (etl/alerts.py)
+venue-analytics-service,VenueDim,venue_id,varchar(32),sql-warehouse,analytics.venue_dim.venue_id,read,tm-venue-analytics-service/warehouse/models/venue_dim.sql:2,
+venue-analytics-service,VenueDim,venue_capacity,integer,sql-warehouse,analytics.venue_dim.venue_capacity,read,tm-venue-analytics-service/warehouse/models/venue_dim.sql:5,
+venue-analytics-service,FanReachByEvent,Account Holder,count distinct,sql-warehouse,analytics.fan_reach_by_event.unique_account_holders,read,tm-venue-analytics-service/warehouse/models/marts/fan_reach_by_event.sql:7,mixes emails and names

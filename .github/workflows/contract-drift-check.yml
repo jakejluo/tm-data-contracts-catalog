@@ -1,0 +1,31 @@
+name: contract-drift-check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 13 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  verify-citations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          path: tm-data-contracts-catalog
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          repository: jakejluo/tm-account-service
+          path: tm-account-service
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          repository: jakejluo/tm-ticketing-service
+          path: tm-ticketing-service
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          repository: jakejluo/tm-venue-analytics-service
+          path: tm-venue-analytics-service
+      - run: pip install pyyaml==6.0.2
+      - run: python tm-data-contracts-catalog/tools/verify_citations.py --root .

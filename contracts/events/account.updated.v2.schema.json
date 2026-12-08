@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jakejluo/tm-data-contracts-catalog/contracts/events/account.updated.v2.schema.json",
+  "title": "account.updated",
+  "description": "Emitted by account-service on account create.",
+  "x-topic": "account.updated",
+  "x-key": "account_id",
+  "x-producer": {
+    "service": "account-service",
+    "x-source": "tm-account-service/app/main.py:41"
+  },
+  "x-consumers": [],
+  "x-source": "tm-account-service/app/events.py:11",
+  "type": "object",
+  "required": [
+    "event_type",
+    "schema_version",
+    "account_id",
+    "account_holder_name",
+    "email",
+    "loyalty_tier",
+    "updated_at"
+  ],
+  "properties": {
+    "event_type": {
+      "const": "account.updated",
+      "x-source": "tm-account-service/app/events.py:13"
+    },
+    "schema_version": {
+      "const": 2,
+      "x-source": "tm-account-service/app/events.py:14",
+      "x-value-source": "tm-account-service/app/events.py:8",
+      "x-changelog": "v2 (tm-account-service@879376c): email became nullable"
+    },
+    "account_id": {
+      "type": "string",
+      "format": "uuid",
+      "x-source": "tm-account-service/app/events.py:15",
+      "x-canonical": "account-service.accounts.account_id"
+    },
+    "account_holder_name": {
+      "type": "string",
+      "maxLength": 120,
+      "x-source": "tm-account-service/app/events.py:16",
+      "x-canonical": "account-service.accounts.account_holder_name"
+    },
+    "email": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "email",
+      "x-source": "tm-account-service/app/events.py:17"
+    },
+    "loyalty_tier": {
+      "enum": [
+        "STANDARD",
+        "SILVER",
+        "GOLD",
+        "PLATINUM"
+      ],
+      "x-source": "tm-account-service/app/events.py:18"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "x-source": "tm-account-service/app/events.py:19"
+    }
+  }
+}
