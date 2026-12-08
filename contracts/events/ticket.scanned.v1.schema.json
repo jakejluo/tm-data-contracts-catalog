@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jakejluo/tm-data-contracts-catalog/contracts/events/ticket.scanned.v1.schema.json",
+  "title": "ticket.scanned",
+  "description": "Emitted by ticketing-service when a ticket is scanned at a venue gate.",
+  "x-topic": "ticket.scanned",
+  "x-key": "order_id",
+  "x-producer": {
+    "service": "ticketing-service",
+    "x-source": "tm-ticketing-service/src/routes/scans.ts:18"
+  },
+  "x-consumers": [
+    {
+      "service": "venue-analytics-service",
+      "job": "scan_attendance_job",
+      "x-source": "tm-venue-analytics-service/etl/jobs/scan_attendance_job.py:33"
+    }
+  ],
+  "x-source": "tm-ticketing-service/src/events/ticketScanned.ts:5",
+  "type": "object",
+  "required": [
+    "event_type",
+    "schema_version",
+    "order_id",
+    "account_prefix",
+    "id_num",
+    "buyer_account_holder",
+    "buyer_email",
+    "event_id",
+    "venue_id",
+    "seat_section",
+    "gate",
+    "scanned_at"
+  ],
+  "properties": {
+    "event_type": {
+      "type": "string",
+      "const": "ticket.scanned",
+      "x-source": "tm-ticketing-service/src/events/ticketScanned.ts:6"
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "x-source": "tm-ticketing-service/src/events/ticketScanned.ts:7"
+    },
+    "order_id": {
+      "type": "string",
+      "format": "uuid",
+      "x-source": "tm-ticketing-service/src/events/ticketScanned.ts:8"
+    },
+    "account_prefix": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}$",
+      "x-drift": "split of account-service.accounts.account_id",
+      "x-source": "tm-ticketing-service/src/events/ticketScanned.ts:9"
+    },
+    "id_num": {
+      "type": "string",
+      "x-drift": "split of account-service.accounts.account_id",
+      "x-source": "tm-ticketing-service/src/events/ticketScanned.ts:10"
+    },
+    "buyer_account_holder": {
+      "type": "string",
+      "x-drift": "renamed copy of account-service.accounts.account_holder_name",
+      "x-source": "tm-ticketing-service/src/events/ticketScanned.ts:11"
+    },
+    "buyer_email": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-note": "null for partner-linked accounts since account.updated v2",
+      "x-source": "tm-ticketing-service/src/events/ticketScanned.ts:12"
+    },
+    "event_id": {
+      "type": "string",
+      "x-source": "tm-ticketing-service/src/events/ticketScanned.ts:13"
+    },
+    "venue_id": {
+      "type": "string",
+      "x-source": "tm-ticketing-service/src/events/ticketScanned.ts:14"
+    },
+    "seat_section": {
+      "type": "string",
+      "x-source": "tm-ticketing-service/src/events/ticketScanned.ts:15"
+    },
+    "gate": {
+      "type": "string",
+      "x-source": "tm-ticketing-service/src/events/ticketScanned.ts:16"
+    },
+    "scanned_at": {
+      "type": "string",
+      "format": "date-time",
+      "x-source": "tm-ticketing-service/src/events/ticketScanned.ts:17"
+    }
+  }
+}
