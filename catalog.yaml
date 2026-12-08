@@ -1,0 +1,13 @@
+services:
+  - name: account-service
+    repo: jakejluo/tm-account-service
+    stack: python-fastapi
+    stores: [postgres]
+  - name: ticketing-service
+    repo: jakejluo/tm-ticketing-service
+    stack: typescript-express
+    stores: [postgres, dynamodb]
+  - name: venue-analytics-service
+    repo: jakejluo/tm-venue-analytics-service
+    stack: pyspark
+    stores: [sql-warehouse]
